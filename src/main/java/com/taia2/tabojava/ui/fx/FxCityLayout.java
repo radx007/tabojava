@@ -41,41 +41,30 @@ public final class FxCityLayout {
     }
 
     public static List<Point2D> buildFixedPositions(List<String> cityNames, Rectangle2D mapArea) {
-        double minLat = Double.POSITIVE_INFINITY;
-        double maxLat = Double.NEGATIVE_INFINITY;
-        double minLon = Double.POSITIVE_INFINITY;
-        double maxLon = Double.NEGATIVE_INFINITY;
-
-        for (LatLon ll : GEO.values()) {
-            minLat = Math.min(minLat, ll.lat());
-            maxLat = Math.max(maxLat, ll.lat());
-            minLon = Math.min(minLon, ll.lon());
-            maxLon = Math.max(maxLon, ll.lon());
-        }
-
-        double latSpan = Math.max(0.0001, maxLat - minLat);
-        double lonSpan = Math.max(0.0001, maxLon - minLon);
-
         List<Point2D> points = new ArrayList<>(cityNames.size());
-        for (int i = 0; i < cityNames.size(); i++) {
-            String city = cityNames.get(i);
-            LatLon ll = GEO.get(city);
-
-            if (ll == null) {
-                double x = mapArea.getMinX() + ((i * 41) % Math.max(1.0, mapArea.getWidth()));
-                double y = mapArea.getMinY() + ((i * 57) % Math.max(1.0, mapArea.getHeight()));
-                points.add(new Point2D(x, y));
-                continue;
-            }
-
-            double xRatio = (ll.lon() - minLon) / lonSpan;
-            double yRatio = 1.0 - ((ll.lat() - minLat) / latSpan);
-
-            double x = mapArea.getMinX() + (xRatio * mapArea.getWidth());
-            double y = mapArea.getMinY() + (yRatio * mapArea.getHeight());
+        
+        int n = cityNames.size();
+        int cols = 5;
+        int rows = (int) Math.ceil((double) n / cols);
+        
+        double padding = 80.0;
+        double startX = mapArea.getMinX() + padding;
+        double startY = mapArea.getMinY() + padding;
+        double width = mapArea.getWidth() - 2 * padding;
+        double height = mapArea.getHeight() - 2 * padding;
+        
+        double xStep = cols > 1 ? width / (cols - 1) : 0;
+        double yStep = rows > 1 ? height / (rows - 1) : 0;
+        
+        for (int i = 0; i < n; i++) {
+            int row = i / cols;
+            int col = i % cols;
+            
+            double x = startX + col * xStep;
+            double y = startY + row * yStep;
             points.add(new Point2D(x, y));
         }
-
+        
         return points;
     }
 }
