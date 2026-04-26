@@ -2,7 +2,7 @@ package com.taia2.tabojava.config;
 
 public final class TaboConfig {
     public static final int TABU_TENURE = 15;
-    public static final int MAX_ITERATIONS = 10000;
+    public static final int MAX_ITERATIONS = 1000;
     public static final int NEIGHBORHOOD_SIZE = 50;
 
     public static final int UI_FPS = 60;

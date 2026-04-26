@@ -53,7 +53,7 @@ public final class TaboSearchFxApp extends Application {
 
         Scene scene = new Scene(root, TaboConfig.WINDOW_WIDTH, TaboConfig.WINDOW_HEIGHT);
 
-        stage.setTitle("TSP Tabu Search - JavaFX Real-Time UI");
+        stage.setTitle("TSP Tabu Search - Real-Time UI");
         stage.setScene(scene);
 
         UIState uiState = new UIState();
@@ -72,15 +72,16 @@ public final class TaboSearchFxApp extends Application {
         Label updatesLabel = (Label) sidePanel.lookup("#updatesLabel");
         Label selectedDistanceLabel = (Label) sidePanel.lookup("#selectedDistanceLabel");
         Label matrixHintLabel = (Label) sidePanel.lookup("#matrixHintLabel");
+        Label bestRouteLiveLabel = (Label) sidePanel.lookup("#bestRouteLiveLabel");
 
         speedSlider.setMin(TaboConfig.UI_MIN_ITERATIONS_PER_SECOND);
         speedSlider.setMax(TaboConfig.UI_MAX_ITERATIONS_PER_SECOND);
         speedSlider.setValue(TaboConfig.UI_ITERATIONS_PER_SECOND);
         speedSlider.valueProperty().addListener((obs, oldV, newV) -> {
             uiState.iterationsPerSecond = newV.doubleValue();
-            speedValue.setText(String.format("%.2f iter/s", uiState.iterationsPerSecond));
+            speedValue.setText(String.format("Solver speed: %.2f iter/s", uiState.iterationsPerSecond));
         });
-        speedValue.setText(String.format("%.2f iter/s", uiState.iterationsPerSecond));
+        speedValue.setText(String.format("Solver speed: %.2f iter/s", uiState.iterationsPerSecond));
 
         showCurrentRouteCheck.selectedProperty().addListener((obs, oldV, newV) -> uiState.showCurrentRoute = newV);
         showLabelsCheck.selectedProperty().addListener((obs, oldV, newV) -> uiState.showCityLabels = newV);
@@ -149,18 +150,18 @@ public final class TaboSearchFxApp extends Application {
                 int saSteps = state.totalIterations();
                 int tourIterations = saSteps / cityCount;
 
-                statusLabel.setText(uiState.paused ? "Paused" : (state.finished() ? "Completed" : "Running"));
-                tempLabel.setText(String.valueOf(state.tabuTenure()));
-                bestCostLabel.setText(String.format("%.2f", state.bestCost()));
-                currentCostLabel.setText(String.format("%.2f", state.currentCost()));
-                iterLabel.setText(String.valueOf(tourIterations));
-                stepLabel.setText(String.valueOf(saSteps));
+                statusLabel.setText("Status: " + (uiState.paused ? "Paused" : (state.finished() ? "Completed" : "Running")));
+                tempLabel.setText("Tabu Tenure: " + state.tabuTenure());
+                bestCostLabel.setText(String.format("Best cost: %.2f", state.bestCost()));
+                currentCostLabel.setText(String.format("Current cost: %.2f", state.currentCost()));
+                iterLabel.setText("Iterations (full tours): " + tourIterations);
+                stepLabel.setText("Total Iterations: " + saSteps);
                 if (state.bestUpdates() == 0) {
-                    updatesLabel.setText("0 (last at -)");
+                    updatesLabel.setText("Best updates: 0 (last at -)");
                 } else {
                     int lastStep = state.lastImprovementIteration();
                     int lastTour = lastStep < 0 ? -1 : (lastStep / cityCount);
-                    updatesLabel.setText(state.bestUpdates() + " (last at tour " + lastTour + ", step " + lastStep + ")");
+                    updatesLabel.setText("Best updates: " + state.bestUpdates() + " (last at tour " + lastTour + ", step " + lastStep + ")");
                 }
 
                 if (uiState.selectedFrom >= 0 && uiState.selectedTo >= 0) {
@@ -176,6 +177,8 @@ public final class TaboSearchFxApp extends Application {
                     selectedDistanceLabel.setText("Click city i then city j to inspect distance[i][j]");
                     matrixHintLabel.setText("Matrix meaning: row i = source city, column j = destination city");
                 }
+
+                bestRouteLiveLabel.setText("Best route: " + formatRoute(problem, state.bestRoute()));
             }
         };
 
@@ -205,7 +208,7 @@ public final class TaboSearchFxApp extends Application {
         side.setPrefWidth(420);
         side.setStyle("-fx-background-color: #10141C;");
 
-        Label title = new Label("Tabu Search (JavaFX)");
+        Label title = new Label("Tabu Search");
         title.setTextFill(Color.web("#EEF2F8"));
         title.setFont(Font.font("Consolas", 22));
 
@@ -253,6 +256,13 @@ public final class TaboSearchFxApp extends Application {
         matrixHint.setTextFill(Color.web("#9EB6D1"));
         matrixHint.setFont(Font.font("Consolas", 12));
 
+        Label bestRouteLive = new Label();
+        bestRouteLive.setId("bestRouteLiveLabel");
+        bestRouteLive.setWrapText(true);
+        bestRouteLive.setTextFill(Color.web("#CFE3FA"));
+        bestRouteLive.setFont(Font.font("Consolas", 12));
+        bestRouteLive.setText("Best route: -");
+
         Label legend = new Label(
             "Legend\n"
                 + "Gray links: fixed city graph\n"
@@ -289,6 +299,7 @@ public final class TaboSearchFxApp extends Application {
             matrixTitle,
             selectedDistance,
             matrixHint,
+            bestRouteLive,
             spacer,
             legend,
             controls
@@ -307,6 +318,20 @@ public final class TaboSearchFxApp extends Application {
     private void styleCheck(CheckBox c) {
         c.setTextFill(Color.web("#CFE1F3"));
         c.setFont(Font.font("Consolas", 13));
+    }
+
+    private String formatRoute(TSPProblem problem, int[] route) {
+        if (route == null || route.length == 0) {
+            return "-";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < route.length; i++) {
+            int cityIndex = route[i];
+            sb.append(problem.getCities().get(cityIndex));
+            sb.append(" -> ");
+        }
+        sb.append(problem.getCities().get(route[0]));
+        return sb.toString();
     }
 
     private int findNearestCity(List<Point2D> points, double x, double y, double maxDist) {
